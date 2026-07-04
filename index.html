@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow — Study Focus + Sinhala AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface-light: #252542;
+      --border: #2d2d4a;
+      --text-primary: #e8e8f0;
+      --text-secondary: #a0a0b8;
+      --text-tertiary: #6e6e8a;
+      --accent: #8b5cf6;
+      --accent-light: #a78bfa;
+      --accent-glow: rgba(139, 92, 246, 0.2);
+      --positive: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --glass: rgba(26, 26, 46, 0.7);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* Background particles */
+    .bg-particles {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .particle {
+      position: absolute; width: 3px; height: 3px;
+      background: var(--accent); border-radius: 50%;
+      opacity: 0.15; animation: float 15s infinite ease-in-out;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) translateX(0); }
+      25% { transform: translateY(-30px) translateX(15px); }
+      50% { transform: translateY(-15px) translateX(-10px); }
+      75% { transform: translateY(-40px) translateX(5px); }
+    }
+
+    .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 28px; }
+    .header h1 {
+      font-size: 32px; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; letter-spacing: -0.5px;
+    }
+    .header p { font-size: 15px; color: var(--text-secondary); margin-top: 4px; }
+
+    /* Cards */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+    .card-title {
+      font-size: 17px; font-weight: 600; color: var(--text-primary);
+      margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Timer */
+    .timer-modes {
+      display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;
+    }
+    .mode-btn {
+      padding: 8px 20px; border-radius: 10px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-secondary); font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s; font-family: inherit;
+    }
+    .mode-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+    .mode-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .timer-display {
+      font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--text-primary); line-height: 1; text-align: center;
+      margin: 24px 0; text-shadow: 0 0 40px var(--accent-glow);
+      letter-spacing: 4px;
+    }
+    .timer-display.running { animation: pulse 1s infinite; }
+    @keyframes pulse {
+      0%, 100% { text-shadow: 0 0 40px var(--accent-glow); }
+      50% { text-shadow: 0 0 60px var(--accent-glow), 0 0 80px var(--accent-glow); }
+    }
+
+    .timer-controls {
+      display: flex; justify-content: center; gap: 12px;
+    }
+    .btn {
+      padding: 12px 32px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff;
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      background: var(--accent-light);
+      box-shadow: 0 6px 30px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: transparent; color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent-light); }
+
+    /* Quote */
+    .quote-card {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(139,92,246,0.02));
+    }
+    .quote-icon { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+    .quote-text {
+      font-size: 15px; color: var(--text-primary); font-style: italic;
+      line-height: 1.7; flex: 1;
+    }
+    .quote-refresh {
+      margin-top: 10px; font-size: 12px; color: var(--text-tertiary);
+      background: none; border: none; cursor: pointer; padding: 0;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .quote-refresh:hover { color: var(--accent-light); }
+
+    /* Streak */
+    .streak-card {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .streak-label { font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; }
+    .streak-value { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
+    .streak-fire { font-size: 32px; }
+
+    /* Progress */
+    .progress-bar-bg {
+      background: var(--surface-light); border-radius: 6px; height: 8px;
+      overflow: hidden; margin-bottom: 16px;
+    }
+    .progress-bar-fill {
+      background: linear-gradient(90deg, var(--positive), #4ade80);
+      height: 100%; border-radius: 6px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .progress-text { font-size: 13px; color: var(--text-tertiary); }
+
+    /* Tasks */
+    .task-input-row {
+      display: flex; gap: 10px; margin-bottom: 14px;
+    }
+    .task-input {
+      flex: 1; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-primary); font-size: 14px;
+      outline: none; transition: border-color 0.2s; font-family: inherit;
+    }
+    .task-input:focus { border-color: var(--accent); }
+    .task-input::placeholder { color: var(--text-tertiary); }
+
+    .task-list { list-style: none; }
+    .task-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .task-item:hover { background: rgba(255,255,255,0.02); border-radius: 8px; padding: 12px 8px; margin: 0 -8px; }
+    .task-item:last-child { border-bottom: none; }
+    .task-checkbox {
+      width: 20px; height: 20px; accent-color: var(--accent);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .task-text {
+      flex: 1; font-size: 14px; color: var(--text-primary);
+      transition: all 0.2s;
+    }
+    .task-text.done {
+      text-decoration: line-through; color: var(--text-tertiary);
+    }
+    .task-delete {
+      opacity: 0; transition: opacity 0.2s;
+      background: none; border: none; color: var(--danger);
+      cursor: pointer; font-size: 16px; padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .task-item:hover .task-delete { opacity: 1; }
+    .task-delete:hover { background: rgba(239,68,68,0.1); }
+
+    /* Chat */
+    .chat-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+    }
+    .chat-status {
+      font-size: 11px; color: var(--positive);
+      background: rgba(34,197,94,0.12); padding: 2px 10px;
+      border-radius: 20px; font-weight: 500;
+    }
+    .chat-messages {
+      max-height: 300px; overflow-y: auto;
+      background: var(--surface); border-radius: 12px;
+      padding: 12px; margin-bottom: 12px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .chat-messages::-webkit-scrollbar { width: 6px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .chat-msg { margin-bottom: 12px; display: flex; flex-direction: column; }
+    .chat-msg.user { align-items: flex-end; }
+    .chat-bubble {
+      padding: 10px 14px; font-size: 14px; line-height: 1.6;
+      max-width: 85%; word-wrap: break-word;
+    }
+    .chat-bubble.ai {
+      background: var(--surface-light); color: var(--text-primary);
+      border-radius: 14px 14px 14px 4px; align-self: flex-start;
+    }
+    .chat-bubble.user {
+      background: var(--accent); color: #fff;
+      border-radius: 14px 14px 4px 14px;
+    }
+    .chat-sender {
+      font-size: 11px; color: var(--text-tertiary);
+      margin-bottom: 3px; font-weight: 500;
+    }
+    .chat-input-row {
+      display: flex; gap: 10px;
+    }
+    .chat-input {
+      flex: 1; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-primary); font-size: 14px;
+      outline: none; transition: border-color 0.2s; font-family: inherit;
+    }
+    .chat-input:focus { border-color: var(--accent); }
+    .chat-input::placeholder { color: var(--text-tertiary); }
+
+    /* Focus Mode Overlay */
+    .focus-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: var(--bg); z-index: 9999;
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .focus-overlay.active { display: flex; }
+    .focus-timer {
+      font-size: 96px; font-weight: 700;
+      font-variant-numeric: tabular-nums; color: var(--text-primary);
+      text-shadow: 0 0 60px var(--accent-glow); letter-spacing: 8px;
+    }
+    .focus-label {
+      font-size: 18px; color: var(--text-secondary); margin-top: 20px;
+    }
+    .focus-exit {
+      margin-top: 32px; padding: 14px 36px; border-radius: 12px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-secondary); font-size: 15px; cursor: pointer;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .focus-exit:hover { border-color: var(--accent); color: var(--accent-light); }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .timer-display { font-size: 52px; }
+      .focus-timer { font-size: 64px; }
+      .btn { padding: 10px 24px; font-size: 14px; }
+      .header h1 { font-size: 26px; }
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card { animation: fadeIn 0.4s ease-out; }
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.1s; }
+    .card:nth-child(4) { animation-delay: 0.15s; }
+    .card:nth-child(5) { animation-delay: 0.2s; }
+    .card:nth-child(6) { animation-delay: 0.25s; }
+
+    /* Typing indicator */
+    .typing {
+      display: flex; gap: 4px; padding: 8px 12px;
+    }
+    .typing-dot {
+      width: 6px; height: 6px; background: var(--text-tertiary);
+      border-radius: 50%; animation: typingBounce 1.4s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(1) { animation-delay: 0s; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+  </style>
+<base target="_blank">
+</head>
+<body>
+  <!-- Background Particles -->
+  <div class="bg-particles" id="particles"></div>
+
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <h1>📚 FocusFlow</h1>
+      <p>ඔයාගේ study buddy — Pomodoro, planner, AI chat</p>
+    </div>
+
+    <!-- Pomodoro Timer -->
+    <div class="card">
+      <div class="timer-modes">
+        <button class="mode-btn active" id="btn-focus" onclick="setMode('focus')">Focus</button>
+        <button class="mode-btn" id="btn-short" onclick="setMode('short')">Short Break</button>
+        <button class="mode-btn" id="btn-long" onclick="setMode('long')">Long Break</button>
+      </div>
+      <div class="timer-display" id="timer-display">25:00</div>
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="timer-btn" onclick="toggleTimer()">Start</button>
+        <button class="btn btn-secondary" onclick="resetTimer()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Motivation Quote -->
+    <div class="card quote-card">
+      <span class="quote-icon">💡</span>
+      <div>
+        <p class="quote-text" id="quote-text">"අද ඔයා කරන කුඩා effort එකක්, හෙට ලොකු success එකක්."</p>
+        <button class="quote-refresh" onclick="newQuote()">New quote →</button>
+      </div>
+    </div>
+
+    <!-- Study Streak -->
+    <div class="card streak-card">
+      <div>
+        <div class="streak-label">Current streak</div>
+        <div class="streak-value"><span class="streak-fire">🔥</span> <span id="streak-count">5</span> days</div>
+      </div>
+      <button class="btn btn-secondary" onclick="incrementStreak()">+1 day</button>
+    </div>
+
+    <!-- Study Planner -->
+    <div class="card">
+      <div class="progress-header">
+        <div class="card-title">📝 Study Planner</div>
+        <span class="progress-text" id="progress-text">0% done</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+      </div>
+      <div class="task-input-row">
+        <input class="task-input" id="task-input" type="text" placeholder="Add a new task...">
+        <button class="btn btn-primary" onclick="addTask()">Add</button>
+      </div>
+      <ul class="task-list" id="task-list"></ul>
+    </div>
+
+    <!-- AI Chat -->
+    <div class="card">
+      <div class="chat-header">
+        <span style="font-size: 22px;">🤖</span>
+        <div class="card-title" style="margin: 0;">Sinhala AI Study Buddy</div>
+        <span class="chat-status">Online</span>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-msg">
+          <span class="chat-sender">AI</span>
+          <div class="chat-bubble ai">ආයුබෝවන්! මම ඔයාගේ study buddy. මොනවා හරි help ඕනද? 📚</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chat-input" type="text" placeholder="Type in Sinhala or English... (e.g. 'maths help karanna')" onkeydown="if(event.key==='Enter') sendMessage()">
+        <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+
+    <!-- Focus Mode Button -->
+    <div style="text-align: center; margin-top: 8px;">
+      <button class="btn btn-secondary" id="focus-mode-btn" onclick="toggleFocusMode()">🎯 Enter Focus Mode</button>
+    </div>
+  </div>
+
+  <!-- Focus Mode Overlay -->
+  <div class="focus-overlay" id="focus-overlay">
+    <div class="focus-timer" id="focus-timer">25:00</div>
+    <div class="focus-label">Focus mode active. Distractions blocked! 🎯</div>
+    <button class="focus-exit" onclick="toggleFocusMode()">Exit Focus Mode</button>
+  </div>
+
+  <script>
+    // ===== BACKGROUND PARTICLES =====
+    const particlesContainer = document.getElementById('particles');
+    for (let i = 0; i < 30; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.top = Math.random() * 100 + '%';
+      p.style.animationDelay = Math.random() * 15 + 's';
+      p.style.animationDuration = (10 + Math.random() * 10) + 's';
+      particlesContainer.appendChild(p);
+    }
+
+    // ===== POMODORO TIMER =====
+    let timerInterval = null;
+    let timeLeft = 25 * 60;
+    let isRunning = false;
+    let currentMode = 'focus';
+    const modes = { focus: 25, short: 5, long: 15 };
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return m + ':' + s;
+    }
+
+    function updateTimerDisplay() {
+      const t = formatTime(timeLeft);
+      document.getElementById('timer-display').textContent = t;
+      document.getElementById('focus-timer').textContent = t;
+      document.title = isRunning ? t + ' — FocusFlow' : 'FocusFlow — Study Focus + Sinhala AI';
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      timeLeft = modes[mode] * 60;
+      isRunning = false;
+      clearInterval(timerInterval);
+      updateTimerDisplay();
+      document.getElementById('timer-btn').textContent = 'Start';
+      document.getElementById('timer-display').classList.remove('running');
+
+      ['focus','short','long'].forEach(m => {
+        document.getElementById('btn-' + m).classList.toggle('active', m === mode);
+      });
+    }
+
+    function toggleTimer() {
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        document.getElementById('timer-btn').textContent = 'Start';
+        document.getElementById('timer-display').classList.remove('running');
+      } else {
+        isRunning = true;
+        document.getElementById('timer-btn').textContent = 'Pause';
+        document.getElementById('timer-display').classList.add('running');
+        timerInterval = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            document.getElementById('timer-btn').textContent = 'Start';
+            document.getElementById('timer-display').classList.remove('running');
+            addChatMessage('AI', '⏰ Timer ඉවරයි! Break එකක් ගන්න! 🎉');
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('FocusFlow', { body: 'Timer done! Take a break! 🎉' });
+            }
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      timeLeft = modes[currentMode] * 60;
+      updateTimerDisplay();
+      document.getElementById('timer-btn').textContent = 'Start';
+      document.getElementById('timer-display').classList.remove('running');
+    }
+
+    // Request notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    // ===== QUOTES =====
+    const quotes = [
+      '"අද ඔයා කරන කුඩා effort එකක්, හෙට ලොකු success එකක්."',
+      '"Focus on progress, not perfection. එක එක step එකට බලමු!"',
+      '"Your future self will thank you for the hard work you do today."',
+      '"Small steps every day = big results. දවසට එක lesson එක හරි!"',
+      '"Believe you can and you're halfway there. ඔයාට පුළුවන්! 💪"',
+      '"The only way to do great work is to love what you study."',
+      '"Don't watch the clock; do what it does. Keep going! ⏰"',
+      '"Success is the sum of small efforts, repeated day in and day out."',
+      '"Dream big, start small, act now. අදම පටන් ගන්න!"',
+      '"Every expert was once a beginner. ඔයාත් එහෙමයි! 🌟"'
+    ];
+    let quoteIndex = 0;
+
+    function newQuote() {
+      quoteIndex = (quoteIndex + 1) % quotes.length;
+      const el = document.getElementById('quote-text');
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.textContent = quotes[quoteIndex];
+        el.style.opacity = '1';
+      }, 200);
+    }
+
+    // ===== STREAK =====
+    let streak = parseInt(localStorage.getItem('focusflow_streak') || '5');
+    document.getElementById('streak-count').textContent = streak;
+
+    function incrementStreak() {
+      streak++;
+      localStorage.setItem('focusflow_streak', streak);
+      document.getElementById('streak-count').textContent = streak;
+    }
+
+    // ===== TASKS =====
+    let tasks = JSON.parse(localStorage.getItem('focusflow_tasks') || '[]');
+
+    function updateProgress() {
+      if (tasks.length === 0) {
+        document.getElementById('progress-bar').style.width = '0%';
+        document.getElementById('progress-text').textContent = '0% done';
+        return;
+      }
+      const completed = tasks.filter(t => t.done).length;
+      const pct = Math.round((completed / tasks.length) * 100);
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-text').textContent = pct + '% done (' + completed + '/' + tasks.length + ')';
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('task-list');
+      list.innerHTML = '';
+      tasks.forEach((task, i) => {
+        const li = document.createElement('li');
+        li.className = 'task-item';
+        li.innerHTML = `
+          <input type="checkbox" class="task-checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${i})">
+          <span class="task-text ${task.done ? 'done' : ''}">${escapeHtml(task.text)}</span>
+          <button class="task-delete" onclick="deleteTask(${i})">✕</button>
+        `;
+        list.appendChild(li);
+      });
+      updateProgress();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function addTask() {
+      const input = document.getElementById('task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+      input.value = '';
+      renderTasks();
+    }
+
+    function toggleTask(i) {
+      tasks[i].done = !tasks[i].done;
+      localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function deleteTask(i) {
+      tasks.splice(i, 1);
+      localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    renderTasks();
+
+    // ===== AI CHAT =====
+    const aiResponses = {
+      'hello': 'ආයුබෝවන්! මම ඔයාගේ study buddy. අද මොනවා study කරන්නද? 📚',
+      'hi': 'Hello! මොනවා හරි help ඕනද?',
+      'maths': 'Maths එකේ මොකක්ද topic eka? Algebra, geometry, calculus? මම simple widihata explain කරන්නම්! උදාහරණයක්: "quadratic equations explain karanna"',
+      'math': 'Maths එකේ මොකක්ද topic eka? Algebra, geometry, calculus? මම simple widihata explain කරන්නම්!',
+      'help': 'Sure! මොනවා හරි help ඕනද? Study tips, time management, lesson explain — anything!',
+      'motivation': 'ඔයාට පුළුවන්! 💪 අද එක task එකක් හරි complete කරලා බලන්න. Small wins matter! "දවසට එක lesson එක හරි complete කරන්න — that's progress!"',
+      'focus': 'Focus වෙන්න: 1) Phone එක silent කරන්න 📵 2) 25 min timer එකක් දාන්න 3) එක task එකක් විතර කරන්න. Pomodoro method හොඳයි!',
+      'time': 'Time management: 1) Priority list එකක් හදන්න 2) Pomodoro use කරන්න (25 min work, 5 min break) 3) Multitasking avoid කරන්න. එක දෙයක් විතර focus කරන්න!',
+      'stress': 'Stress එක manage කරන්න: Deep breathing කරන්න 🌬️, 5 min walk එකක් යන්න, හෝ meditation try කරන්න. අද එක lesson එක විතර focus කරන්න — everything at once නෙවෙයි!',
+      'break': 'Break time! 🎉 Eyes relax කරන්න, water drink කරන්න, 5 min walk එකක් යන්න. ආපහු focus වෙන්න ready වෙමු!',
+      'science': 'Science එකේ මොකක්ද topic eka? Physics, chemistry, biology? මම simple widihata explain කරන්නම්!',
+      'english': 'English improve කරන්න: 1) Daily reading කරන්න 2) New words note කරන්න 3) Speak practice කරන්න. මම grammar help දෙන්න පුළුවන්!',
+      'history': 'History එකේ මොකක්ද topic eka? Timeline එකක් හදාගන්න — dates memorize කරන්න ලේසි වෙයි!',
+      'physics': 'Physics එකේ මොකක්ද topic eka? Mechanics, electricity, waves? මම simple widihata explain කරන්නම්! Example: force = mass × acceleration (F=ma)',
+      'chemistry': 'Chemistry එකේ මොකක්ද topic eka? Organic, inorganic, physical? මම simple widihata explain කරන්නම්!',
+      'biology': 'Biology එකේ මොකක්ද topic eka? Cell biology, genetics, ecology? මම simple widihata explain කරන්නම්!',
+      'programming': 'Programming එකේ මොකක්ද language eka? Python, JavaScript, Java? මම code examples දෙන්න පුළුවන්!',
+      'exam': 'Exam preparation: 1) Past papers try කරන්න 2) Weak areas identify කරන්න 3) Timetable එකක් හදන්න. මම subject-wise tips දෙන්න පුළුවන්!',
+      'sleep': 'Sleep හොඳට ගන්න important! 7-8 hours minimum. Late night study effective නැහැ — brain tired වෙලා. Early morning study හොඳයි! 🌅',
+      'default': 'හොඳයි! මම තේරුම් ගත්තා. තව detail එකක් දෙන්න, මම හොඳට help කරන්නම්! 🙏'
+    };
+
+    function getAIResponse(input) {
+      const lower = input.toLowerCase();
+      for (const key in aiResponses) {
+        if (lower.includes(key)) return aiResponses[key];
+      }
+      // Sinhala keyword matching
+      if (lower.includes('ගණිත') || lower.includes('ගනිත') || lower.includes('ගණන') || lower.includes('ගනන')) return aiResponses['maths'];
+      if (lower.includes('විද්‍යාව') || lower.includes('විද්‍යා') || lower.includes('විද්යාව')) return aiResponses['science'];
+      if (lower.includes('ඉංග්‍රීසි') || lower.includes('ඉංග්රීසි')) return aiResponses['english'];
+      if (lower.includes('ඉතිහාසය')) return aiResponses['history'];
+      if (lower.includes('help') || lower.includes('හෙල්ප්') || lower.includes('උදව්') || lower.includes('උදවු')) return aiResponses['help'];
+      if (lower.includes('මොටිවේ') || lower.includes('motivation') || lower.includes('ධෛර්ය') || lower.includes('ධෛර්යය')) return aiResponses['motivation'];
+      if (lower.includes('focus') || lower.includes('focus වෙන්න') || lower.includes('අවධානය')) return aiResponses['focus'];
+      if (lower.includes('time') || lower.includes('කාලය') || lower.includes('time manage') || lower.includes('කාල')) return aiResponses['time'];
+      if (lower.includes('stress') || lower.includes('තරහ') || lower.includes('pressure') || lower.includes('තරහම')) return aiResponses['stress'];
+      if (lower.includes('break') || lower.includes('විවේක') || lower.includes('විවේකය')) return aiResponses['break'];
+      if (lower.includes('physics') || lower.includes('පදාර්ථ')) return aiResponses['physics'];
+      if (lower.includes('chemistry') || lower.includes('රසායන')) return aiResponses['chemistry'];
+      if (lower.includes('biology') || lower.includes('ජීව')) return aiResponses['biology'];
+      if (lower.includes('programming') || lower.includes('code') || lower.includes('coding')) return aiResponses['programming'];
+      if (lower.includes('exam') || lower.includes('පරීක්ෂණ') || lower.includes('paper')) return aiResponses['exam'];
+      if (lower.includes('sleep') || lower.includes('නින්ද') || lower.includes('නිදා')) return aiResponses['sleep'];
+      return aiResponses['default'];
+    }
+
+    function addChatMessage(sender, text) {
+      const container = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + (sender === 'You' ? 'user' : '');
+      div.innerHTML = `
+        <span class="chat-sender">${sender}</span>
+        <div class="chat-bubble ${sender === 'You' ? 'user' : 'ai'}">${escapeHtml(text)}</div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTyping() {
+      const container = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.id = 'typing-indicator';
+      div.innerHTML = `
+        <span class="chat-sender">AI</span>
+        <div class="chat-bubble ai typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function hideTyping() {
+      const el = document.getElementById('typing-indicator');
+      if (el) el.remove();
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      addChatMessage('You', text);
+      input.value = '';
+
+      showTyping();
+      setTimeout(() => {
+        hideTyping();
+        const response = getAIResponse(text);
+        addChatMessage('AI', response);
+      }, 800 + Math.random() * 600);
+    }
+
+    // ===== FOCUS MODE =====
+    function toggleFocusMode() {
+      const overlay = document.getElementById('focus-overlay');
+      const btn = document.getElementById('focus-mode-btn');
+      overlay.classList.toggle('active');
+      if (overlay.classList.contains('active')) {
+        btn.textContent = '🔙 Exit Focus Mode';
+        document.body.style.overflow = 'hidden';
+      } else {
+        btn.textContent = '🎯 Enter Focus Mode';
+        document.body.style.overflow = '';
+      }
+    }
+
+    // Initialize
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
